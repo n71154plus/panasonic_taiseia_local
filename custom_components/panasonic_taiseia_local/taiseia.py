@@ -188,24 +188,41 @@ def parse_device_xml(xml_text: str) -> dict:
     return info
 
 
+def _service_list_body(resp: bytes) -> bytes:
+    """Return only the 3-byte service entries of a services / register reply.
+
+    Two layouts exist for REG_SERVICES (0x07):
+    - ``[len][0x00][0x07][entries...][ck]``
+    - ``[len][entries...][ck]`` — no echo header (seen on CZ-T006 fw 2.1.2 /
+      CZ-T007 with LX air conditioners). Skipping two bytes there shifts every
+      entry and hides nearly all real services.
+    Entries are 3 bytes each, so the frame length tells the layouts apart.
+
+    REG_REGISTER (0x00) is
+    ``[len][0x00][0x00][5 bytes][brand\\0][model\\0][entries...][ck]``.
+    """
+    if len(resp) < 5:
+        return b""
+    payload = resp[1:-1]
+    if len(payload) % 3 == 0 and payload[:2] != bytes([TYPE_REGISTER, REG_REGISTER]):
+        return payload
+    if resp[1] == TYPE_REGISTER and resp[2] & 0x7F == REG_REGISTER:
+        # Header, class/version and type id take 8 bytes; type id holds zeros,
+        # so the brand/model terminators must be searched after it.
+        tail = resp[8:-1]
+        try:
+            z1 = tail.index(0)
+            z2 = tail.index(0, z1 + 1)
+        except ValueError:
+            return b""
+        return tail[z2 + 1 :]
+    return resp[3:-1]
+
+
 def parse_services_pdu(resp: bytes) -> dict[int, ServiceInfo]:
     """Parse REG_SERVICES or service list from register dump."""
     services: dict[int, ServiceInfo] = {}
-    if len(resp) < 4:
-        return services
-    # Response: [len][0x00][service_id][payload...][ck]
-    # For services (0x07): payload starts at index 3
-    # For register (0x00): skip header until after brand/model nulls
-    body = resp[3:-1]
-    if resp[2] & 0x7F == REG_REGISTER:
-        # skip brand\0 model\0
-        try:
-            z1 = body.index(0)
-            z2 = body.index(0, z1 + 1)
-            body = body[z2 + 1 :]
-        except ValueError:
-            return services
-
+    body = _service_list_body(resp)
     i = 0
     while i + 2 < len(body):
         raw = body[i]

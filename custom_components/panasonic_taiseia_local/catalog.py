@@ -57,6 +57,7 @@ _EXTRA_AC_BINARY = (
 _AC_SERVICE_KIND: dict[int, str] = {
     0x0E: "switch",  # 上下自動風向
     0x10: "switch",  # 左右自動風向
+    0x04: "sensor",  # 室內溫度（清單範圍可能為 0,0，不是開關）
     0x12: "binary_sensor",  # 濾網
     0x15: "sensor",  # 系統點檢
     0x16: "switch",  # 空氣偵測
@@ -79,6 +80,7 @@ _AC_SERVICE_KIND: dict[int, str] = {
     0x30: "sensor",
     0x33: "sensor",
     0x38: "switch",  # PM2.5 關機廣播（=1 時關機仍約每 5 分鐘廣播 0x37）
+    0x21: "sensor",  # 室外溫度
 }
 # MHW/F-YV air-quality services: absent from the module's advertised service
 # list (12 entries) yet readable over LAN — verified on F-YV32MH via
