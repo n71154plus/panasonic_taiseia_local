@@ -30,9 +30,10 @@ _LOGGER = logging.getLogger(__package__)
 
 EntityKind = Literal["switch", "select", "number", "sensor", "binary_sensor", "owned"]
 
-# Claimed by climate / humidifier platforms (not duplicated as generic entities).
+# Claimed by climate / humidifier / fan platforms (not duplicated as generic entities).
 _OWNED_BY_CLIMATE = {0x00, 0x01, 0x02, 0x03, 0x0F}
 _OWNED_BY_HUMIDIFIER = {0x00, 0x01, 0x04}
+_OWNED_BY_FAN = {0x00, 0x01}
 
 # TaiSEIA-only sensors often missing from CommandList (still useful locally).
 _EXTRA_AC_SENSORS = (
@@ -452,6 +453,8 @@ def classify_command(cmd: CommandDef, device_type: int) -> ClassifiedCommand:
         owned = _OWNED_BY_CLIMATE
     elif device_type == 4:
         owned = _OWNED_BY_HUMIDIFIER
+    elif device_type == TYPE_AIR_CLEANER:
+        owned = _OWNED_BY_FAN
 
     # Dehumidifier 0x18 only beeps on remote/LAN writes; rename for clarity.
     if device_type == TYPE_DEHUMIDIFIER and cmd.service == SVC_DH_BUZZER:
@@ -809,6 +812,16 @@ def dehumidifier_mode_map(profile: DeviceProfile | None) -> dict[int, str] | Non
     # Profile-specific labels win (e.g. NXW 智慧節能 vs generic 自動除濕).
     base.update(parse_enum_params(cmd.parameters))
     return base
+
+
+def air_cleaner_fan_map(profile: DeviceProfile | None) -> dict[int, str]:
+    """Return 0x01 風量 labels for an air cleaner profile."""
+    from .const import AIR_CLEANER_AVAILABLE_FAN
+
+    cmd = get_command(profile, 0x01) if profile else None
+    if not cmd or cmd.parameter_type != "enum":
+        return dict(AIR_CLEANER_AVAILABLE_FAN)
+    return parse_enum_params(cmd.parameters) or dict(AIR_CLEANER_AVAILABLE_FAN)
 
 
 def dehumidifier_humidity_map(profile: DeviceProfile | None) -> dict[int, int] | None:

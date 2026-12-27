@@ -46,6 +46,7 @@ CONF_MAX_CONCURRENT = "max_concurrent"
 PLATFORMS = [
     "climate",
     "humidifier",
+    "fan",
     "sensor",
     "binary_sensor",
     "switch",
@@ -350,8 +351,12 @@ DEHUMIDIFIER_AVAILABLE_FAN_DIR = {
     0: "固定", 1: "下方向", 2: "上方向", 3: "廣角", 4: "下吹",
 }
 
+# LHW / LHW-40 / MH CommandList 0x01 (fallback when the ModelType has no list).
+AIR_CLEANER_AVAILABLE_FAN = {0: "自動", 2: "弱", 3: "中", 4: "強"}
+
 LABEL_CLIMATE = ""
 LABEL_DEHUMIDIFIER = ""
+LABEL_AIR_CLEANER = ""
 LABEL_OUTDOOR_TEMPERATURE = "室外溫度"
 # Prefer App CommandList wording (fallback when ModelType list has no name).
 LABEL_NANOE = "nanoe"
